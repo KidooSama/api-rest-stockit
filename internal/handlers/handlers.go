@@ -19,7 +19,7 @@ func New(useCases *usecases.UseCases) *Handlers {
 	return h
 
 }
-func (h Handlers) Listen(port int) error {
+func (h *Handlers) Listen(port int) error {
 	slog.Info("listening on", "port", port)
 	return h.router.Run(
 		fmt.Sprintf(":%d", port),

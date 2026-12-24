@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-var ErrInternalServer = "internal server error"
+const internalServerErrorMsg = "internal server error"
 
 func (h *Handlers) RegisterUserEndpoints() {
 	h.router.GET("/users", h.GetAllUsers)
@@ -20,8 +20,8 @@ func (h *Handlers) RegisterUserEndpoints() {
 func (h *Handlers) GetAllUsers(c *gin.Context) {
 	users, err := h.useCases.GetAll(c.Request.Context())
 	if err != nil {
-		slog.Error("failed to get users", "error ", err)
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{Reason: ErrInternalServer})
+		slog.Error("failed to get users", err)
+		c.JSON(http.StatusInternalServerError, models.ErrorResponse{Reason: internalServerErrorMsg})
 		return
 	}
 	c.JSON(http.StatusOK, users)
@@ -33,15 +33,14 @@ func (h *Handlers) addUser(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, models.ErrorResponse{Reason: err.Error()})
 		return
 	}
-	//verificar tipo do erro e dar status code apracada um
 	id, err := h.useCases.Add(c.Request.Context(), req)
 	if err != nil {
-		if errors.Is(usecases.ErrUserAlreadyExist, err) {
+		if errors.Is(err, usecases.ErrUserAlreadyExist) {
 			c.JSON(http.StatusConflict, models.ErrorResponse{Reason: err.Error()})
 			return
 		}
 		slog.Error("failed to create user", "error", err)
-		c.JSON(http.StatusInternalServerError, models.ErrorResponse{Reason: ErrInternalServer})
+		c.JSON(http.StatusInternalServerError, models.ErrorResponse{Reason: internalServerErrorMsg})
 		return
 	}
 
