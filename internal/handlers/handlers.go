@@ -3,23 +3,25 @@ package handlers
 import (
 	"fmt"
 	"log/slog"
-	"net/http"
 
 	"github.com/KidooSama/api-rest-stockit/internal/usecases"
+	"github.com/gin-gonic/gin"
 )
 
 type Handlers struct {
 	useCases *usecases.UseCases
+	router   *gin.Engine
 }
 
 func New(useCases *usecases.UseCases) *Handlers {
-	return &Handlers{useCases: useCases}
+	h := &Handlers{useCases: useCases, router: gin.Default()}
+	h.RegisterUserEndpoints()
+	return h
+
 }
 func (h Handlers) Listen(port int) error {
-	h.RegisterUserEndpoints()
 	slog.Info("listening on", "port", port)
-	return http.ListenAndServe(
-		fmt.Sprintf(":%v", port),
-		nil,
+	return h.router.Run(
+		fmt.Sprintf(":%d", port),
 	)
 }

@@ -25,11 +25,10 @@ func main() {
 	}
 	db, err := database.Connect(cfg)
 	if err != nil {
-		slog.Error("Failed to load connect to database", "error", err)
+		slog.Error("Failed to connect to database", "error", err)
 		os.Exit(1)
 	}
 	slog.Info("Database connected!")
-	_ = db
 
 	port, err := strconv.Atoi(cfg.APIPort)
 	if err != nil {
@@ -37,7 +36,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	repos := repositories.New()
+	repos := repositories.New(db)
 	usecases := usecases.New(repos)
 	handler := handlers.New(usecases)
 

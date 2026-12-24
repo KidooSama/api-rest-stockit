@@ -1,29 +1,36 @@
 package users
 
-import "github.com/KidooSama/api-rest-stockit/internal/models"
+import (
+	"context"
 
-// porque nao importar o models user//porque assim nao conseguiria usar metodos(??)
+	"github.com/KidooSama/api-rest-stockit/internal/models"
+	"gorm.io/gorm"
+)
+
 type Users struct {
-	users []models.User
+	db *gorm.DB
 }
 
-func New() *Users {
-	return &Users{users: make([]models.User, 0)}
+func New(db *gorm.DB) *Users {
+	return &Users{db: db}
 }
 
-func (u *Users) GetAll() []models.User {
-	return u.users
+func (u *Users) GetAll(ctx context.Context) ([]models.User, error) {
+	return gorm.G[models.User](u.db).Find(ctx)
 }
 
-func (u *Users) EmailExists(email string) bool {
-	for _, v := range u.users {
-		if v.Email == email {
-			return true
-		}
+func (u *Users) EmailExists(ctx context.Context, email string) (bool, error) {
+	count, err := gorm.G[models.User](u.db).Where("email = ?", email).Count(ctx, "id")
+	if err != nil {
+		return false, err
 	}
-	return false
+	return count > 0, nil
 }
 
-func (u *Users) Add(newUser models.User) {
-	u.users = append(u.users, newUser)
+func (u *Users) Add(ctx context.Context, newUser models.User) error {
+	return gorm.G[models.User](u.db).Create(ctx, &newUser)
 }
+
+// func (u *Users) Delete(ctx context.Context, id uuid.UUID) (int, error) {
+// 	return gorm.G[models.User](u.db).Delete(ctx)
+// }

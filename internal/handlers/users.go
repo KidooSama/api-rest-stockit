@@ -1,39 +1,49 @@
 package handlers
 
 import (
-	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/KidooSama/api-rest-stockit/internal/models"
+	"github.com/KidooSama/api-rest-stockit/internal/usecases"
+	"github.com/gin-gonic/gin"
 )
 
-func (h Handlers) RegisterUserEndpoints() {
-	http.HandleFunc("GET /users", h.GetAllUsers)
-	http.HandleFunc("POST /users", h.addUser)
+var ErrInternalServer = "internal server error"
+
+func (h *Handlers) RegisterUserEndpoints() {
+	h.router.GET("/users", h.GetAllUsers)
+	h.router.POST("/users", h.addUser)
 }
 
-func (h Handlers) GetAllUsers(w http.ResponseWriter, r *http.Request) {
-	users := h.useCases.GetAll()
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(users)
+func (h *Handlers) GetAllUsers(c *gin.Context) {
+	users, err := h.useCases.GetAll(c.Request.Context())
+	if err != nil {
+		slog.Error("failed to get users", "error ", err)
+		c.JSON(http.StatusInternalServerError, models.ErrorResponse{Reason: ErrInternalServer})
+		return
+	}
+	c.JSON(http.StatusOK, users)
 }
 
-func (h Handlers) addUser(w http.ResponseWriter, r *http.Request) {
-
+func (h *Handlers) addUser(c *gin.Context) {
 	var req models.CreateUserRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(models.ErrorResponse{Reason: err.Error()})
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, models.ErrorResponse{Reason: err.Error()})
 		return
 	}
 	//verificar tipo do erro e dar status code apracada um
-	id, err := h.useCases.Add(req)
+	id, err := h.useCases.Add(c.Request.Context(), req)
 	if err != nil {
-		w.WriteHeader(http.StatusInternalServerError)
-		json.NewEncoder(w).Encode(models.ErrorResponse{Reason: err.Error()})
+		if errors.Is(usecases.ErrUserAlreadyExist, err) {
+			c.JSON(http.StatusConflict, models.ErrorResponse{Reason: err.Error()})
+			return
+		}
+		slog.Error("failed to create user", "error", err)
+		c.JSON(http.StatusInternalServerError, models.ErrorResponse{Reason: ErrInternalServer})
 		return
 	}
 
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(models.CreateUserResponse{NewUserID: id})
+	c.JSON(http.StatusCreated, models.CreateUserResponse{NewUserID: id})
 }

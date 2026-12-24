@@ -14,8 +14,8 @@ type User struct {
 	Email     string    `json:"email" gorm:"uniqueIndex;not null"`
 }
 type CreateUserRequest struct {
-	Name  string `json:"name"`
-	Email string `json:"email"`
+	Name  string `json:"name" binding:"required,min=3"`
+	Email string `json:"email" binding:"required,email"`
 }
 type CreateUserResponse struct {
 	NewUserID uuid.UUID `json:"newUserId"`
