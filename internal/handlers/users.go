@@ -20,7 +20,7 @@ func (h *Handlers) RegisterUserEndpoints() {
 func (h *Handlers) GetAllUsers(c *gin.Context) {
 	users, err := h.useCases.GetAll(c.Request.Context())
 	if err != nil {
-		slog.Error("failed to get users", err)
+		slog.Error("failed to get users", "error", err)
 		c.JSON(http.StatusInternalServerError, models.ErrorResponse{Reason: internalServerErrorMsg})
 		return
 	}
